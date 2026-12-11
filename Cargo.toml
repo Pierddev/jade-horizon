@@ -1,6 +1,6 @@
 [package]
 name = "mod-jade_horizon"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 license = "CC-BY-NC-SA-4.0"
 
@@ -10,4 +10,4 @@ horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
 
 # The SDK build this mod is made for: `cargo horizon-mod update` moves it.
 [package.metadata.horizon]
-sdk = "0a875da91dbb0fdcb7ba8c42c11341aa229af51a"
+sdk = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"

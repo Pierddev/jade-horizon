@@ -62,7 +62,7 @@ Jade compte aussi des centaines d'intégrations avec d'autres mods Java (Create,
 
 Pour mettre à jour, remplacez le fichier `.hmod` par le nouveau et relancez. Pour désinstaller, supprimez le fichier et sa ligne dans `horizon-mods.txt`.
 
-Le mod est compilé pour une version précise de Horizon (Nightly `0a875da`, API de mod 0.2). Sur une autre version, il peut être refusé au chargement : voyez les notes de la release.
+Le mod est compilé pour une version précise de Horizon (Nightly 2026-12-06, `11cd443`, API de mod 0.2). Sur une autre version, il peut être refusé au chargement : voyez les notes de la release.
 
 **Sécurité :** un `.hmod` a les mêmes accès à votre ordinateur que le jeu. N'installez que des mods dont vous faites confiance aux auteurs.
 
