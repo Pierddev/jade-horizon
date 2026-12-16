@@ -1,6 +1,6 @@
 id = "jade_horizon"
 name = "Jade for Horizon"
-version = "0.1.2"
+version = "0.1.3"
 description = "Shows what you are looking at: the block or entity under the crosshair, its mod and, for mobs, their health. An unofficial Horizon port of Snownee's Jade."
 authors = ["Pierddev"]
 license = "CC-BY-NC-SA-4.0"
@@ -9,5 +9,5 @@ side = "both"
 capabilities = ["registries"]
 
 [wasm]
-sha512 = "f0c76df550b773025cd566f3727d970a4e52090ce17c7542a9000dbb1ca3ec3f863123743f61b334e0b78f1cd6f3ba3d2ed758e179185790c07fcdd3a0597590"
+sha512 = "3cad1fc0554126c5a993d38d61e7c3b7e507c7af6450634744d0f94a22128519ee73522b056ce552db0fe678f04a03ee15a522fe1161d5145b05d626df8ccbc3"
 toolchain = "1.99.1 58cf8f9c35b355199727627d07ae34a4e2846d67"
