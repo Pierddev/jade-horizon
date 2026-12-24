@@ -18,7 +18,7 @@
   "jade_horizon.slices": "Parts : %s / %s",
   "jade_horizon.cooking": "Cuisson : %s",
   "jade_horizon.brewing": "Infusion : %s",
-  "jade_horizon.energy": "Énergie : %s / %s FE",
+  "jade_horizon.energy": "Énergie : %s / %s",
   "jade_horizon.face": "Face : %s",
   "jade_horizon.face_energy": "Face : %s (connexion d'énergie)",
   "jade_horizon.face.down": "Dessous",

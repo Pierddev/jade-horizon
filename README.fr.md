@@ -21,7 +21,7 @@ En haut de l'écran, une infobulle sur ce que vise le réticule :
   - note et instrument d'un bloc musical, disque d'un jukebox, créature d'un spawner ;
   - contenu d'un conteneur (coffre, tonneau, entonnoir, four, feu de camp…), regroupé par objet, jusqu'à 18 icônes avec leur nombre ; « Butin pas encore ouvert » pour un coffre de structure jamais ouvert ; rien pour un conteneur verrouillé (`lock` vanilla), même pour qui a la clé ;
   - cuisson d'un four, fumoir ou haut fourneau, infusion d'un alambic ;
-  - énergie stockée et capacité, avec une barre, pour les blocs moddés qui exposent la capacité `ENERGY` de Horizon ;
+  - énergie stockée et capacité, avec une barre, pour les blocs moddés qui exposent la capacité `ENERGY` de Horizon (dans l'unité du mod : Horizon ne l'indique pas) ;
   - face visée des blocs moddés qui ont une entité de bloc, et si cette face expose de l'énergie (Horizon n'indique pas si c'est une entrée ou une sortie) ;
   - si l'objet en main permet de récolter le bloc (pour les blocs qui ne lâchent rien sans le bon outil) ;
   - une barre de progression pendant le minage.

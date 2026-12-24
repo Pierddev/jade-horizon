@@ -67,6 +67,14 @@ pub fn face_of(normal: [i32; 3]) -> Option<Direction> {
     Direction::ALL.into_iter().find(|d| d.normal() == normal)
 }
 
+/// Whether the server is worth asking about this block. For a mod's block, `has_block_entity`
+/// answers for the vanilla block it is modelled on (`template`: AE2's energy cell is an iron
+/// block, so `false`), hence every modded block is asked about and the server looks for itself.
+pub fn may_have_entity(host: &dyn ClientHost, state: BlockState) -> bool {
+    host.block_states().has_block_entity(state) == Some(true)
+        || !state.block().id(host).starts_with("minecraft:")
+}
+
 /// A face's lang key.
 fn face_key(face: Direction) -> &'static str {
     match face {
@@ -92,6 +100,7 @@ fn look_block(
     let mut items = Vec::new();
     let mut energy = None;
     let mut face_connects = false;
+    let mut has_entity = host.block_states().has_block_entity(state) == Some(true);
     let states = host.block_states();
     let text_of = |name: &str| -> Option<String> {
         Some(state.property(&states, name).ok()??.to_owned())
@@ -181,6 +190,8 @@ fn look_block(
 
     // Server-side block entity data.
     if let Some(info) = lock(&BLOCK_INFO).as_ref().filter(|i| [i.x, i.y, i.z] == pos) {
+        // The server only answers about blocks with a block entity.
+        has_entity = true;
         if s::on(host, s::WORK) {
             if let Some(f) = info.cooking {
                 push("jade_horizon.cooking", &[&percent(f)], Role::Info);
@@ -229,7 +240,7 @@ fn look_block(
     // The inspected face, for modded machines: vanilla blocks don't need it.
     if s::on(host, s::FACE)
         && namespace != "minecraft"
-        && states.has_block_entity(state) == Some(true)
+        && has_entity
         && let Some(face) = face
     {
         let name = tr(host, face_key(face), &[]);

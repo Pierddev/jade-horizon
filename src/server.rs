@@ -263,9 +263,7 @@ pub fn answer_block(value: PeekBlock, cx: &mut dyn IPayloadContext) -> Result<()
     let Some(block_entity) = host.block_entity(level, pos) else {
         return Ok(());
     };
-    let Some(data) = block_entity.data(read) else {
-        return Ok(());
-    };
+    let data = block_entity.data(read).unwrap_or_default();
     // A locked container (vanilla `lock`, on this block or on the other half of a double
     // chest) refuses to open without its key: its contents stay hidden from everyone, as
     // Jade does. Whether the player holds the key isn't checked, so the key holder doesn't

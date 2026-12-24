@@ -116,8 +116,7 @@ impl Hooks for Mod {
                 }
             }
             Some(CrosshairTarget::Block { pos, state, hit, .. }) => {
-                let has_entity = host.block_states().has_block_entity(state) == Some(true);
-                if has_entity
+                if client::may_have_entity(host, state)
                     && let Some(ask) = ASK_BLOCK.get()
                     && let Some(face) = client::face_of(hit.face)
                 {
