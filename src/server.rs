@@ -1,7 +1,10 @@
 //! Server side: answers the client's questions from data only the server has. Every answer is
 //! limited to targets near the asking player, so the payloads can't spy on far-away places.
 use crate::payloads::*;
-use mod_api::{Compound, Host, HostBlockStates, IPayloadContext, PlayerRef, Tag};
+use mod_api::{
+    Compound, Direction, ENERGY, Host, HostBlockStates, IPayloadContext, LevelRef, PlayerRef,
+    ServerHost, Tag,
+};
 #[allow(unused_imports)]
 use mod_api::prelude::*;
 use std::collections::BTreeMap;
@@ -150,6 +153,22 @@ fn contents(data: &Compound, locked: bool) -> Vec<ItemCount> {
     items
 }
 
+/// The energy of the block at `pos`, as pipes would find it: only reads the capability, never
+/// moves energy. A block that answers nothing without a side is read through `face`.
+fn energy(host: &mut dyn ServerHost, level: LevelRef, pos: [i32; 3], face: u8) -> Option<EnergyInfo> {
+    let side = *Direction::ALL.get(usize::from(face))?;
+    let through_face = level.capability(host, &ENERGY, pos, Some(side));
+    let face_connects = through_face.is_some();
+    let storage = level.capability(host, &ENERGY, pos, None).or(through_face)?;
+    let capacity = i64::from(storage.capacity(host));
+    (capacity > 0).then(|| EnergyInfo {
+        amount: i64::from(storage.amount(host)),
+        capacity,
+        face,
+        face_connects,
+    })
+}
+
 // --- Answers ---------------------------------------------------------------------------------
 
 /// `jade_horizon:peek_entity`.
@@ -236,12 +255,15 @@ pub fn answer_block(value: PeekBlock, cx: &mut dyn IPayloadContext) -> Result<()
     let Some(level) = player.entity().level(read) else {
         return Ok(());
     };
+    if host.block_entity(level, pos).is_none() {
+        return Ok(());
+    }
+    let energy = energy(host, level, pos, value.face);
+    let read: &dyn Host = &*host;
     let Some(block_entity) = host.block_entity(level, pos) else {
         return Ok(());
     };
-    let Some(data) = block_entity.data(read) else {
-        return Ok(());
-    };
+    let data = block_entity.data(read).unwrap_or_default();
     // A locked container (vanilla `lock`, on this block or on the other half of a double
     // chest) refuses to open without its key: its contents stay hidden from everyone, as
     // Jade does. Whether the player holds the key isn't checked, so the key holder doesn't
@@ -284,6 +306,7 @@ pub fn answer_block(value: PeekBlock, cx: &mut dyn IPayloadContext) -> Result<()
         record: compound(&data, "RecordItem")
             .and_then(item)
             .map(|i| i.id),
+        energy,
     };
     ANSWER_BLOCK
         .get()

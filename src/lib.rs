@@ -63,7 +63,7 @@ impl Hooks for Mod {
         }
 
         let mut payloads = r.payload_handlers();
-        let mut view = payloads.registrar("3").optional();
+        let mut view = payloads.registrar("4").optional();
         let ask_entity = view.play_to_server_typed::<PeekEntity>(
             PayloadId("jade_horizon:peek_entity".into()),
             server::answer_entity,
@@ -115,10 +115,13 @@ impl Hooks for Mod {
                     let _ = ask.send(host, &PeekEntity { id: VarInt(entity.id() as i32) });
                 }
             }
-            Some(CrosshairTarget::Block { pos, state, .. }) => {
-                let has_entity = host.block_states().has_block_entity(state) == Some(true);
-                if has_entity && let Some(ask) = ASK_BLOCK.get() {
-                    let _ = ask.send(host, &PeekBlock { x: pos.x, y: pos.y, z: pos.z });
+            Some(CrosshairTarget::Block { pos, state, hit, .. }) => {
+                if client::may_have_entity(host, state)
+                    && let Some(ask) = ASK_BLOCK.get()
+                    && let Some(face) = client::face_of(hit.face)
+                {
+                    let question = PeekBlock { x: pos.x, y: pos.y, z: pos.z, face: face as u8 };
+                    let _ = ask.send(host, &question);
                 }
             }
             _ => {}

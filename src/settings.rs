@@ -10,6 +10,8 @@ pub const MINING: &str = "show_mining";
 pub const HARVEST: &str = "show_harvest";
 pub const BLOCK_STATES: &str = "show_block_states";
 pub const WORK: &str = "show_work";
+pub const ENERGY: &str = "show_energy";
+pub const FACE: &str = "show_face";
 pub const CONTAINERS: &str = "show_containers";
 pub const ANIMALS: &str = "show_animals";
 pub const MOUNTS: &str = "show_mounts";
@@ -25,6 +27,8 @@ const TOGGLES: &[&str] = &[
     HARVEST,
     BLOCK_STATES,
     WORK,
+    ENERGY,
+    FACE,
     CONTAINERS,
     ANIMALS,
     MOUNTS,
@@ -104,6 +108,7 @@ pub struct Theme {
     pub border_bottom: u32,
     pub bar_back: u32,
     pub bar_fill: u32,
+    pub energy_fill: u32,
     title: u32,
     info: u32,
     good: u32,
@@ -135,6 +140,7 @@ const VANILLA: Theme = Theme {
     border_bottom: 0x5028_007F,
     bar_back: 0xFF40_4040,
     bar_fill: 0xFFFF_FFFF,
+    energy_fill: 0xFFE0_4040,
     title: 0xFFFF_FFFF,
     info: 0xFFAA_AAAA,
     good: 0xFF55_FF55,
@@ -151,6 +157,7 @@ const DARK: Theme = Theme {
     border_bottom: 0xFF2A_2A2A,
     bar_back: 0xFF30_3030,
     bar_fill: 0xFFE0_E0E0,
+    energy_fill: 0xFFE0_4040,
     title: 0xFFF0_F0F0,
     info: 0xFFA0_A0A0,
     good: 0xFF6B_D96B,
@@ -167,6 +174,7 @@ const LIGHT: Theme = Theme {
     border_bottom: 0xFFB0_B0B0,
     bar_back: 0xFFD0_D0D0,
     bar_fill: 0xFF40_4040,
+    energy_fill: 0xFFE0_4040,
     title: 0xFF20_2020,
     info: 0xFF60_6060,
     good: 0xFF1E_8C1E,
@@ -184,6 +192,7 @@ const WAILA: Theme = Theme {
     border_bottom: 0xCC50_5050,
     bar_back: 0xFF20_2020,
     bar_fill: 0xFFFF_FFFF,
+    energy_fill: 0xFFE0_4040,
     title: 0xFFFF_FFFF,
     info: 0xFFAA_AAAA,
     good: 0xFF55_FF55,
