@@ -4,7 +4,7 @@ use crate::settings::{self as s, Position, Role};
 use crate::text::*;
 use crate::{lock, MINING, TICKS};
 use mod_api::{
-    BlockState, ClientHost, CrosshairTarget, DrawContext, EntityRef, GuiDraw, Hand,
+    BlockState, ClientHost, CrosshairTarget, Direction, DrawContext, EntityRef, GuiDraw, Hand,
     HostBlockStates, Identifier, ItemKey, Text,
 };
 #[allow(unused_imports)]
@@ -36,19 +36,22 @@ const VANILLA_CROPS: &[&str] = &[
 ];
 
 /// What the overlay shows: an optional icon, lines of text, a row of items (container
-/// contents, an item frame's item) and an optional progress bar (mining).
+/// contents, an item frame's item) and optional bars (stored energy, mining).
 pub struct Tooltip {
     icon: Option<ItemKey>,
     lines: Vec<(String, Role)>,
     items: Vec<(ItemKey, i32)>,
+    /// How full the energy storage is, from 0 to 1.
+    energy: Option<f32>,
+    /// Mining progress, from 0 to 1.
     bar: Option<f32>,
 }
 
 /// The tooltip for what the crosshair is on, or None when it's on nothing.
 pub fn look(host: &dyn ClientHost) -> Option<Tooltip> {
     match host.crosshair_target()? {
-        CrosshairTarget::Block { pos, state, .. } => {
-            Some(look_block(host, [pos.x, pos.y, pos.z], state))
+        CrosshairTarget::Block { pos, state, hit, .. } => {
+            Some(look_block(host, [pos.x, pos.y, pos.z], state, face_of(hit.face)))
         }
         CrosshairTarget::Entity { entity, .. } => look_entity(host, entity),
         _ => None,
@@ -59,12 +62,36 @@ fn item_key(host: &dyn ClientHost, id: &str) -> Option<ItemKey> {
     host.item_key(&Identifier::parse(id).ok()?)
 }
 
-fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Tooltip {
+/// The direction a hit's face normal points in (`[0, 1, 0]`: up).
+pub fn face_of(normal: [i32; 3]) -> Option<Direction> {
+    Direction::ALL.into_iter().find(|d| d.normal() == normal)
+}
+
+/// A face's lang key.
+fn face_key(face: Direction) -> &'static str {
+    match face {
+        Direction::Down => "jade_horizon.face.down",
+        Direction::Up => "jade_horizon.face.up",
+        Direction::North => "jade_horizon.face.north",
+        Direction::South => "jade_horizon.face.south",
+        Direction::West => "jade_horizon.face.west",
+        Direction::East => "jade_horizon.face.east",
+    }
+}
+
+fn look_block(
+    host: &dyn ClientHost,
+    pos: [i32; 3],
+    state: BlockState,
+    face: Option<Direction>,
+) -> Tooltip {
     let block = state.block();
     let id = block.id(host);
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", &id));
     let mut lines = vec![(id_name(host, "block", &id), Role::Title)];
     let mut items = Vec::new();
+    let mut energy = None;
+    let mut face_connects = false;
     let states = host.block_states();
     let text_of = |name: &str| -> Option<String> {
         Some(state.property(&states, name).ok()??.to_owned())
@@ -176,6 +203,16 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Toolti
                 push("jade_horizon.record", &[&name], Role::Info);
             }
         }
+        if let Some(stored) = info.energy {
+            if s::on(host, s::ENERGY) {
+                let args = [compact(stored.amount), compact(stored.capacity)];
+                push("jade_horizon.energy", &[&args[0], &args[1]], Role::Info);
+                energy = Some((stored.amount as f32 / stored.capacity as f32).clamp(0.0, 1.0));
+            }
+            // The answer may still be about the face looked at a moment ago.
+            face_connects =
+                stored.face_connects && face.is_some_and(|f| f as u8 == stored.face);
+        }
         if s::on(host, s::CONTAINERS) {
             if info.loot {
                 push("jade_horizon.loot", &[], Role::Info);
@@ -186,6 +223,20 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Toolti
                 .filter_map(|i| Some((item_key(host, &i.id)?, i.count)))
                 .take(MAX_ITEMS)
                 .collect();
+        }
+    }
+
+    // The inspected face, for modded machines: vanilla blocks don't need it.
+    if s::on(host, s::FACE)
+        && namespace != "minecraft"
+        && states.has_block_entity(state) == Some(true)
+        && let Some(face) = face
+    {
+        let name = tr(host, face_key(face), &[]);
+        if face_connects {
+            push("jade_horizon.face_energy", &[&name], Role::Good);
+        } else {
+            push("jade_horizon.face", &[&name], Role::Info);
         }
     }
 
@@ -221,6 +272,7 @@ fn look_block(host: &dyn ClientHost, pos: [i32; 3], state: BlockState) -> Toolti
         icon: host.block_item(block),
         lines,
         items,
+        energy,
         bar,
     }
 }
@@ -316,6 +368,7 @@ fn look_entity(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
         icon: None,
         lines,
         items,
+        energy: None,
         bar: None,
     })
 }
@@ -352,7 +405,11 @@ impl Tooltip {
         let items_w = self.items.len().min(ITEMS_PER_ROW) as f32 * CELL;
         let items_h = rows as f32 * CELL;
         let items_room = if rows > 0 { items_h + 3.0 } else { 0.0 };
-        let bar_room = if self.bar.is_some() { BAR + 3.0 } else { 0.0 };
+        let bars: Vec<(f32, u32)> = [(self.energy, theme.energy_fill), (self.bar, theme.bar_fill)]
+            .into_iter()
+            .filter_map(|(progress, fill)| Some((progress?, fill)))
+            .collect();
+        let bar_room = bars.len() as f32 * (BAR + 3.0);
         let w = (icon_room + text_w).max(items_w) + 2.0 * PAD;
         let h = content_h + items_room + bar_room + 2.0 * PAD;
 
@@ -386,11 +443,11 @@ impl Tooltip {
         }
 
         let items_y = PAD + content_h + 3.0;
-        if let Some(progress) = self.bar {
-            let bar_y = items_y + items_room;
+        for (i, (progress, fill)) in bars.into_iter().enumerate() {
+            let bar_y = items_y + items_room + i as f32 * (BAR + 3.0);
             let bar_w = w - 2.0 * PAD;
             paint.fill([PAD, bar_y, bar_w, BAR], theme.bar_back);
-            paint.fill([PAD, bar_y, (bar_w * progress).round(), BAR], theme.bar_fill);
+            paint.fill([PAD, bar_y, (bar_w * progress).round(), BAR], fill);
         }
         paint.finish(draw);
 
@@ -471,6 +528,18 @@ impl Painter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn faces_match_their_normal() {
+        assert_eq!(face_of([0, 1, 0]), Some(Direction::Up));
+        assert_eq!(face_of([0, 0, -1]), Some(Direction::North));
+        assert_eq!(face_of([0, 0, 0]), None);
+        for (index, face) in Direction::ALL.into_iter().enumerate() {
+            assert_eq!(face_of(face.normal()), Some(face));
+            // The index the client sends is the one the server reads.
+            assert_eq!(face as usize, index);
+        }
+    }
 
     #[test]
     fn counts_shorten_past_a_thousand() {

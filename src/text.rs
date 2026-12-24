@@ -62,6 +62,21 @@ pub fn percent(fraction: f32) -> String {
     format!("{}%", (fraction.clamp(0.0, 1.0) * 100.0) as u32)
 }
 
+/// A large amount shortened, rounded down so that a storage never looks fuller than it is:
+/// 950 → "950", 12_599 → "12.5k", 3_000_000 → "3M".
+pub fn compact(value: i64) -> String {
+    let (unit, suffix) = match value {
+        1_000_000_000.. => (1_000_000_000, "G"),
+        1_000_000.. => (1_000_000, "M"),
+        1_000.. => (1_000, "k"),
+        _ => return value.to_string(),
+    };
+    match value % unit / (unit / 10) {
+        0 => format!("{}{suffix}", value / unit),
+        tenth => format!("{}.{tenth}{suffix}", value / unit),
+    }
+}
+
 /// Game ticks as minutes and seconds: 2500 → "2:05".
 pub fn duration(ticks: i32) -> String {
     let seconds = ticks.max(0) / 20;
@@ -101,6 +116,17 @@ mod tests {
         assert_eq!(number(20.0), "20");
         assert_eq!(number(7.5), "7.5");
         assert_eq!(number(3.333), "3.3");
+    }
+
+    #[test]
+    fn large_amounts_shorten_and_never_round_up() {
+        assert_eq!(compact(0), "0");
+        assert_eq!(compact(999), "999");
+        assert_eq!(compact(1_000), "1k");
+        assert_eq!(compact(12_599), "12.5k");
+        assert_eq!(compact(999_999), "999.9k");
+        assert_eq!(compact(3_000_000), "3M");
+        assert_eq!(compact(i64::from(u32::MAX)), "4.2G");
     }
 
     #[test]

@@ -1,5 +1,5 @@
 //! The two client → server questions and their answers, and the client's copy of the last
-//! answers. Registered (version "3", optional) in `Hooks::register`.
+//! answers. Registered (version "4", optional) in `Hooks::register`.
 use mod_api::{PayloadCodec, ToClient, ToServer, VarInt};
 use std::sync::{Mutex, OnceLock};
 
@@ -58,12 +58,24 @@ pub struct EntityInfo {
     pub item: Option<ItemCount>,
 }
 
-/// "Tell me about the block entity at this position."
+/// "Tell me about the block entity at this position, seen from `face`."
 #[derive(PayloadCodec)]
 pub struct PeekBlock {
     pub x: i32,
     pub y: i32,
     pub z: i32,
+    /// The inspected face: its index in `Direction::ALL`.
+    pub face: u8,
+}
+
+/// The energy a block exposes through the `ENERGY` capability.
+#[derive(PayloadCodec, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EnergyInfo {
+    pub amount: i64,
+    pub capacity: i64,
+    /// The face that was asked about, and whether it exposes the energy.
+    pub face: u8,
+    pub face_connects: bool,
 }
 
 /// What the server knows about the block entity at a position.
@@ -85,6 +97,8 @@ pub struct BlockInfo {
     pub bees: Option<i32>,
     /// A jukebox's disc.
     pub record: Option<String>,
+    /// Stored energy, for blocks with an energy storage.
+    pub energy: Option<EnergyInfo>,
 }
 
 pub static ASK_ENTITY: OnceLock<ToServer<PeekEntity>> = OnceLock::new();

@@ -21,6 +21,8 @@ En haut de l'écran, une infobulle sur ce que vise le réticule :
   - note et instrument d'un bloc musical, disque d'un jukebox, créature d'un spawner ;
   - contenu d'un conteneur (coffre, tonneau, entonnoir, four, feu de camp…), regroupé par objet, jusqu'à 18 icônes avec leur nombre ; « Butin pas encore ouvert » pour un coffre de structure jamais ouvert ; rien pour un conteneur verrouillé (`lock` vanilla), même pour qui a la clé ;
   - cuisson d'un four, fumoir ou haut fourneau, infusion d'un alambic ;
+  - énergie stockée et capacité, avec une barre, pour les blocs moddés qui exposent la capacité `ENERGY` de Horizon ;
+  - face visée des blocs moddés qui ont une entité de bloc, et si cette face expose de l'énergie (Horizon n'indique pas si c'est une entrée ou une sortie) ;
   - si l'objet en main permet de récolter le bloc (pour les blocs qui ne lâchent rien sans le bon outil) ;
   - une barre de progression pendant le minage.
 - **Entité** : nom, points de vie (❤ 18 / 20), mod d'origine, et selon l'entité :
@@ -40,9 +42,9 @@ Dans **Options > Mods > Jade for Horizon > Config** :
 - **Thème** : Vanilla (infobulle de Minecraft), Sombre, Clair, Waila ;
 - **Position** : en haut au centre, à gauche ou à droite ;
 - **Taille** : de 0,5 à 2 ;
-- une case par type d'information (nom du mod, points de vie, croissance, minage, outil, détails des blocs, cuisson, contenus, reproduction, chevaux, propriétaire, villageois, effets).
+- une case par type d'information (nom du mod, points de vie, croissance, minage, outil, détails des blocs, cuisson, énergie, face visée, contenus, reproduction, chevaux, propriétaire, villageois, effets).
 
-Les points de vie, les données des animaux, des villageois et des chevaux, les effets, les contenus et la progression des fours et alambics ne sont connus que du serveur. Le mod les demande quelques fois par seconde, seulement pour une cible à moins de 24 blocs. Sur un serveur sans ce mod, l'infobulle marche quand même, sans ces lignes. Le propriétaire d'un animal s'affiche par son nom s'il est connecté, sinon par son UUID.
+Les points de vie, les données des animaux, des villageois et des chevaux, les effets, les contenus, l'énergie et la progression des fours et alambics ne sont connus que du serveur. Le mod les demande quelques fois par seconde, seulement pour une cible à moins de 24 blocs. Sur un serveur sans ce mod, l'infobulle marche quand même, sans ces lignes. Le propriétaire d'un animal s'affiche par son nom s'il est connecté, sinon par son UUID.
 
 Jade compte aussi des centaines d'intégrations avec d'autres mods Java (Create, Mekanism…) : elles n'ont pas d'équivalent dans Horizon.
 
