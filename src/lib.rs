@@ -19,7 +19,7 @@ mod text;
 
 use mod_api::{
     ClientHost, ClientMiningPredictEvent, ClientTickPreEvent, CrosshairTarget, Flow, GuiLayer,
-    GuiLayerDrawEvent, GuiLayerPlacement, HostBlockStates, Hooks, KeyRegistration, PayloadId,
+    GuiLayerDrawEvent, GuiLayerPlacement, Hooks, KeyRegistration, PayloadId,
     RegisterGuiLayersEvent, Registrar, RegistrationContext, VarInt,
 };
 // The host's method traits (entities, living, keys…), so their methods resolve.

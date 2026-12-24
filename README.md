@@ -64,7 +64,7 @@ Jade also has hundreds of integrations with other Java mods (Create, Mekanism…
 
 To update, replace the `.hmod` file with the new one and restart. To uninstall, delete the file and its line in `horizon-mods.txt`.
 
-The mod is built for a specific Horizon build (Nightly 2026-12-13, `7ec3f5b`, mod API 0.2). On another build it may be refused at load time: check the release notes for the supported version.
+The mod is built for a specific Horizon build (Nightly 2026-12-13, `7ec3f5b`, mod API 0.2) and also loads on Nightly 2026-12-24 (`ee172b7`). On another build it may be refused at load time: check the release notes for the supported version.
 
 **Security:** a `.hmod` runs with the same access to your computer as the game. Only install mods from authors you trust.
 
