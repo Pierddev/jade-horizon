@@ -10,13 +10,44 @@ use mod_api::{
 #[allow(unused_imports)]
 use mod_api::prelude::*;
 use mod_api::client::hud_layout::PoseOp;
-use std::sync::atomic::Ordering;
+use std::sync::{Mutex, atomic::Ordering};
 
 /// The mining bar shows while the last mining prediction is at most this many ticks old.
 const MINING_FRESH: u32 = 4;
 /// Container contents shown at most: two rows of nine.
 const MAX_ITEMS: usize = 18;
 const ITEMS_PER_ROW: usize = 9;
+const RESIZE_MS: f32 = 75.0;
+
+static PANEL: Mutex<Option<PanelSize>> = Mutex::new(None);
+
+struct PanelSize {
+    from: [f32; 2],
+    target: [f32; 2],
+    started: u64,
+}
+
+impl PanelSize {
+    fn at(&self, now: u64) -> [f32; 2] {
+        let t = (now.saturating_sub(self.started) as f32 / RESIZE_MS).min(1.0);
+        let eased = 1.0 - (1.0 - t).powi(3);
+        std::array::from_fn(|i| self.from[i] + (self.target[i] - self.from[i]) * eased)
+    }
+}
+
+pub fn hide_panel() {
+    *lock(&PANEL) = None;
+}
+
+fn panel_size(target: [f32; 2], now: u64) -> [f32; 2] {
+    let mut panel = lock(&PANEL);
+    let panel = panel.get_or_insert(PanelSize { from: target, target, started: now });
+    let current = panel.at(now);
+    if panel.target != target {
+        *panel = PanelSize { from: current, target, started: now };
+    }
+    current
+}
 
 /// Vanilla crops whose `age` property is growth. Any modded block with an `age` property also
 /// counts; vanilla's other `age` blocks (fire, cactus, sugar cane, kelp, bamboo…) use it as an
@@ -423,14 +454,19 @@ impl Tooltip {
         let bar_room = bars.len() as f32 * (BAR + 3.0);
         let w = (icon_room + text_w).max(items_w) + 2.0 * PAD;
         let h = content_h + items_room + bar_room + 2.0 * PAD;
+        let [panel_w, panel_h] = panel_size([w, h], host.millis());
 
         let [screen_w, _] = draw.size();
         let x = match s::position(host) {
-            Position::Center => ((screen_w - w * scale) / 2.0).round(),
+            Position::Center => ((screen_w - panel_w * scale) / 2.0).round(),
             Position::Left => MARGIN,
-            Position::Right => (screen_w - w * scale - MARGIN).round(),
+            Position::Right => (screen_w - panel_w * scale - MARGIN).round(),
         };
         let origin = [x, MARGIN];
+
+        // Clip the incoming content to the animating panel as it grows.
+        let clipped = (panel_w < w || panel_h < h)
+            && draw.push_clip([x, MARGIN, panel_w * scale, panel_h * scale]).is_ok();
 
         // The size setting goes through the GUI pose, which applies only inside one `gui_paint`
         // buffer: the frame, the lines and the bar go in one buffer, in box pixels, after a
@@ -438,13 +474,13 @@ impl Tooltip {
         // draws hotbar slots), so they are drawn on their own at scaled positions and sizes,
         // then a second buffer draws the stack counts over them.
         let mut paint = Painter::new(origin, scale);
-        paint.fill([1.0, 0.0, w - 2.0, h], theme.background);
-        paint.fill([0.0, 1.0, 1.0, h - 2.0], theme.background);
-        paint.fill([w - 1.0, 1.0, 1.0, h - 2.0], theme.background);
-        paint.gradient([1.0, 1.0, 1.0, h - 2.0], theme.border_top, theme.border_bottom);
-        paint.gradient([w - 2.0, 1.0, 1.0, h - 2.0], theme.border_top, theme.border_bottom);
-        paint.fill([1.0, 1.0, w - 2.0, 1.0], theme.border_top);
-        paint.fill([1.0, h - 2.0, w - 2.0, 1.0], theme.border_bottom);
+        paint.fill([1.0, 0.0, panel_w - 2.0, panel_h], theme.background);
+        paint.fill([0.0, 1.0, 1.0, panel_h - 2.0], theme.background);
+        paint.fill([panel_w - 1.0, 1.0, 1.0, panel_h - 2.0], theme.background);
+        paint.gradient([1.0, 1.0, 1.0, panel_h - 2.0], theme.border_top, theme.border_bottom);
+        paint.gradient([panel_w - 2.0, 1.0, 1.0, panel_h - 2.0], theme.border_top, theme.border_bottom);
+        paint.fill([1.0, 1.0, panel_w - 2.0, 1.0], theme.border_top);
+        paint.fill([1.0, panel_h - 2.0, panel_w - 2.0, 1.0], theme.border_bottom);
 
         let text_x = PAD + icon_room;
         let text_y = PAD + ((content_h - text_h) / 2.0).round();
@@ -488,6 +524,9 @@ impl Tooltip {
                 }
             }
             counts.finish(draw);
+        }
+        if clipped {
+            let _ = draw.pop_clip();
         }
     }
 }

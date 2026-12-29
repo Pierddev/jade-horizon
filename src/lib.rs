@@ -135,11 +135,15 @@ impl Hooks for Mod {
     }
 
     fn gui_layer_draw(&self, host: &dyn ClientHost, event: &mut GuiLayerDrawEvent<'_>) {
-        if event.layer != LAYER || !SHOWN.load(Ordering::Relaxed) || !host.playing() {
+        if event.layer != LAYER {
             return;
         }
-        if let Some(tooltip) = client::look(host) {
+        if SHOWN.load(Ordering::Relaxed) && host.playing()
+            && let Some(tooltip) = client::look(host)
+        {
             tooltip.draw(host, event.draw);
+        } else {
+            client::hide_panel();
         }
     }
 }
