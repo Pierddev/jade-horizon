@@ -9,7 +9,7 @@ use mod_api::{
 };
 #[allow(unused_imports)]
 use mod_api::prelude::*;
-use mod_api::client::hud_layout::PoseOp;
+use mod_api::client::hud_layout::{Blend, PoseOp};
 use std::sync::{Mutex, atomic::Ordering};
 
 /// The mining bar shows while the last mining prediction is at most this many ticks old.
@@ -17,6 +17,10 @@ const MINING_FRESH: u32 = 4;
 /// Container contents shown at most: two rows of nine.
 const MAX_ITEMS: usize = 18;
 const ITEMS_PER_ROW: usize = 9;
+const HEARTS_PER_ROW: usize = 10;
+const HEART_SIZE: f32 = 9.0;
+const HEART_STEP: f32 = 8.0;
+const LINE: f32 = 10.0;
 const RESIZE_MS: f32 = 75.0;
 
 static PANEL: Mutex<Option<PanelSize>> = Mutex::new(None);
@@ -72,6 +76,7 @@ pub struct Tooltip {
     icon: Option<ItemKey>,
     lines: Vec<(String, Role)>,
     items: Vec<(ItemKey, i32)>,
+    hearts: Option<HeartRow>,
     /// How full the energy storage is, from 0 to 1.
     energy: Option<f32>,
     /// Mining progress, from 0 to 1.
@@ -314,6 +319,7 @@ fn look_block(
         icon: host.block_item(block),
         lines,
         items,
+        hearts: None,
         energy,
         bar,
     }
@@ -323,14 +329,26 @@ fn look_entity(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
     let name = entity.name(host).unwrap_or_default();
     let mut lines = vec![(name, Role::Title)];
     let mut items = Vec::new();
+    let mut hearts = None;
+    let mut has_health = false;
     let info = lock(&ENTITY_INFO);
     if let Some(info) = info.as_ref().filter(|i| i.id.0 as u32 == entity.id()) {
         let mut push =
             |key: &str, args: &[&str], role: Role| lines.push((tr(host, key, args), role));
         if s::on(host, s::HEALTH)
             && let (Some(health), Some(max)) = (info.health, info.max_health)
+            && health.is_finite()
+            && max.is_finite()
+            && max > 0.0
         {
-            push("jade_horizon.health", &[&number(health), &number(max)], Role::Health);
+            has_health = true;
+            let health = health.clamp(0.0, max);
+            let slots = ((max / 2.0).ceil() as usize).max(1);
+            if slots <= 2 * HEARTS_PER_ROW {
+                hearts = Some(HeartRow { slots, filled: health.ceil() as usize });
+            } else {
+                push("jade_horizon.health", &[&number(health), &number(max)], Role::Health);
+            }
         }
         if s::on(host, s::OWNER)
             && let Some(owner) = &info.owner
@@ -403,13 +421,30 @@ fn look_entity(host: &dyn ClientHost, entity: EntityRef) -> Option<Tooltip> {
             lines.push((words(namespace), Role::Mod));
         }
     }
-    if lines.len() == 1 && lines[0].0.is_empty() && items.is_empty() {
+    if !has_health
+        && s::on(host, s::HEALTH)
+        && let Some(snap) = host.client_living_snapshot(entity)
+        && let (Some(health), Some(max)) = (snap.health, snap.max_health)
+        && health.is_finite()
+        && max.is_finite()
+        && max > 0.0
+    {
+        let health = health.clamp(0.0, max);
+        let slots = ((max / 2.0).ceil() as usize).max(1);
+        if slots <= 2 * HEARTS_PER_ROW {
+            hearts = Some(HeartRow { slots, filled: health.ceil() as usize });
+        } else {
+            lines.push((tr(host, "jade_horizon.health", &[&number(health), &number(max)]), Role::Health));
+        }
+    }
+    if lines.len() == 1 && lines[0].0.is_empty() && items.is_empty() && hearts.is_none() {
         return None;
     }
     Some(Tooltip {
         icon: None,
         lines,
         items,
+        hearts,
         energy: None,
         bar: None,
     })
@@ -424,10 +459,40 @@ fn count_text(count: i32) -> String {
     }
 }
 
+struct HeartRow {
+    slots: usize,
+    filled: usize,
+}
+
+impl HeartRow {
+    fn width(&self) -> f32 {
+        (self.slots.min(HEARTS_PER_ROW) - 1) as f32 * HEART_STEP + HEART_SIZE
+    }
+
+    fn height(&self) -> f32 {
+        self.slots.div_ceil(HEARTS_PER_ROW) as f32 * LINE
+    }
+
+    fn draw(&self, paint: &mut Painter, [x, y]: [f32; 2]) {
+        for i in 0..self.slots {
+            let at = [
+                x + (i % HEARTS_PER_ROW) as f32 * HEART_STEP,
+                y + (i / HEARTS_PER_ROW) as f32 * LINE,
+            ];
+            paint.heart("hud/heart/container", at);
+            let sprite = match self.filled.saturating_sub(i * 2) {
+                0 => continue,
+                1 => "hud/heart/half",
+                _ => "hud/heart/full",
+            };
+            paint.heart(sprite, at);
+        }
+    }
+}
+
 impl Tooltip {
     pub fn draw(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         const PAD: f32 = 4.0;
-        const LINE: f32 = 10.0;
         const ICON: f32 = 16.0;
         const CELL: f32 = 18.0;
         const BAR: f32 = 2.0;
@@ -441,7 +506,9 @@ impl Tooltip {
             .iter()
             .map(|(text, _)| draw.text_width(text))
             .fold(0.0, f32::max);
-        let text_h = self.lines.len() as f32 * LINE - 1.0;
+        let heart_room = self.hearts.as_ref().map_or(0.0, HeartRow::height);
+        let text_w = text_w.max(self.hearts.as_ref().map_or(0.0, HeartRow::width));
+        let text_h = self.lines.len() as f32 * LINE - 1.0 + heart_room;
         let content_h = text_h.max(if self.icon.is_some() { ICON } else { 0.0 });
         let rows = self.items.len().div_ceil(ITEMS_PER_ROW);
         let items_w = self.items.len().min(ITEMS_PER_ROW) as f32 * CELL;
@@ -485,8 +552,13 @@ impl Tooltip {
         let text_x = PAD + icon_room;
         let text_y = PAD + ((content_h - text_h) / 2.0).round();
         for (i, (text, role)) in self.lines.iter().enumerate() {
-            let at = [text_x, text_y + i as f32 * LINE];
+            let after_title = if i == 0 { 0.0 } else { heart_room };
+            let at = [text_x, text_y + i as f32 * LINE + after_title];
             paint.text(text, at, theme.colour(*role), theme.shadow);
+        }
+
+        if let Some(hearts) = &self.hearts {
+            hearts.draw(&mut paint, [text_x, text_y + LINE]);
         }
 
         let items_y = PAD + content_h + 3.0;
@@ -566,6 +638,18 @@ impl Painter {
             y: y.round() as i32,
             color,
             shadow,
+        });
+    }
+    fn heart(&mut self, sprite: &'static str, [x, y]: [f32; 2]) {
+        self.ops.push(GuiDraw::Sprite {
+            sprite: sprite.into(),
+            x: x.round() as i32,
+            y: y.round() as i32,
+            w: HEART_SIZE as i32,
+            h: HEART_SIZE as i32,
+            region: None,
+            color: u32::MAX,
+            blend: Blend::Textured,
         });
     }
     fn finish(mut self, draw: &mut dyn DrawContext) {
