@@ -25,7 +25,7 @@ En haut de l'écran, une infobulle sur ce que vise le réticule :
   - face visée des blocs moddés qui ont une entité de bloc, et si cette face expose de l'énergie (Horizon n'indique pas si c'est une entrée ou une sortie) ;
   - si l'objet en main permet de récolter le bloc (pour les blocs qui ne lâchent rien sans le bon outil) ;
   - une barre de progression pendant le minage.
-- **Entité** : nom, points de vie (❤ 18 / 20), mod d'origine, et selon l'entité :
+- **Entité** : nom, points de vie (en cœurs jusqu'à 40 PV, en chiffres au-delà : ❤ 100 / 200), mod d'origine, et selon l'entité :
   - animaux : temps avant de devenir adulte, temps avant de pouvoir se reproduire, mode amoureux, temps avant le prochain œuf (poules) ;
   - animaux apprivoisés : propriétaire ;
   - chevaux, ânes, mules, lamas : vitesse (blocs/s), hauteur de saut (blocs), force des lamas ;
@@ -44,7 +44,7 @@ Dans **Options > Mods > Jade for Horizon > Config** :
 - **Taille** : de 0,5 à 2 ;
 - une case par type d'information (nom du mod, points de vie, croissance, minage, outil, détails des blocs, cuisson, énergie, face visée, contenus, reproduction, chevaux, propriétaire, villageois, effets).
 
-Les points de vie, les données des animaux, des villageois et des chevaux, les effets, les contenus, l'énergie et la progression des fours et alambics ne sont connus que du serveur. Le mod les demande quelques fois par seconde, seulement pour une cible à moins de 24 blocs. Sur un serveur sans ce mod, l'infobulle marche quand même, sans ces lignes. Le propriétaire d'un animal s'affiche par son nom s'il est connecté, sinon par son UUID.
+Les points de vie s'affichent aussi sur un serveur sans ce mod, à partir de ce que le jeu reçoit déjà. Les données des animaux, des villageois et des chevaux, les effets, les contenus, l'énergie et la progression des fours et alambics ne sont connus que du serveur. Le mod les demande quelques fois par seconde, seulement pour une cible à moins de 24 blocs. Sur un serveur sans ce mod, l'infobulle marche quand même, sans ces lignes. Le propriétaire d'un animal s'affiche par son nom s'il est connecté, sinon par son UUID.
 
 Jade compte aussi des centaines d'intégrations avec d'autres mods Java (Create, Mekanism…) : elles n'ont pas d'équivalent dans Horizon.
 
@@ -64,11 +64,11 @@ Jade compte aussi des centaines d'intégrations avec d'autres mods Java (Create,
 
 Pour mettre à jour, remplacez le fichier `.hmod` par le nouveau et relancez. Pour désinstaller, supprimez le fichier et sa ligne dans `horizon-mods.txt`.
 
-Le mod est compilé pour une version précise de Horizon (Nightly 2026-12-13, `7ec3f5b`, API de mod 0.2) et se charge aussi sur le Nightly 2026-12-24 (`ee172b7`). Sur une autre version, il peut être refusé au chargement : voyez les notes de la release.
+Le mod est compilé pour une version précise de Horizon (Nightly 2026-12-25, `0342a42`, API de mod 0.2) et est aussi compatible avec les Nightly 2026-12-24 (`ee172b7`) et 2026-12-28 (`0ee5716`). Il ne se charge plus sur le Nightly 2026-12-13 (`7ec3f5b`). Sur une autre version, il peut être refusé au chargement : voyez les notes de la release.
 
 **Sécurité :** un `.hmod` a les mêmes accès à votre ordinateur que le jeu. N'installez que des mods dont vous faites confiance aux auteurs.
 
-En multijoueur, installez-le côté client pour l'infobulle. Le mettre aussi sur le serveur ajoute les données de santé, d'animaux, de villageois, de chevaux et de contenu (voir plus haut).
+En multijoueur, installez-le côté client pour l'infobulle. Le mettre aussi sur le serveur ajoute les données d'animaux, de villageois, de chevaux et de contenu (voir plus haut).
 
 ## Compiler depuis les sources
 

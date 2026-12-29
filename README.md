@@ -25,7 +25,7 @@ A tooltip at the top of the screen for whatever the crosshair is on:
   - the inspected face of modded blocks with a block entity, and whether that face exposes energy (Horizon does not report whether it is an input or an output);
   - whether the item in your hand can harvest the block (for blocks that drop nothing without the right tool);
   - a progress bar while mining.
-- **Entity**: name, health (❤ 18 / 20), originating mod, and depending on the entity:
+- **Entity**: name, health (as hearts up to 40 HP, as numbers above: ❤ 100 / 200), originating mod, and depending on the entity:
   - animals: time until adulthood, time until they can breed again, love mode, time until the next egg (chickens);
   - tamed animals: owner;
   - horses, donkeys, mules, llamas: speed (blocks/s), jump height (blocks), llama strength;
@@ -44,7 +44,7 @@ In **Options > Mods > Jade for Horizon > Config**:
 - **Size**: 0.5 to 2;
 - one toggle per kind of information (mod name, health, growth, mining, harvest tool, block details, cooking, energy, inspected face, contents, breeding, horse stats, owner, villagers, effects).
 
-Health, animal, villager and horse data, effects, contents, energy and furnace/brewing progress are only known to the server. The mod requests them a few times per second, only for a target within 24 blocks. On a server without this mod, the tooltip still works, just without those lines. An animal's owner shows by name when online, else by UUID.
+Health also shows on a server without this mod, from what the game already receives. Animal, villager and horse data, effects, contents, energy and furnace/brewing progress are only known to the server. The mod requests them a few times per second, only for a target within 24 blocks. On a server without this mod, the tooltip still works, just without those lines. An animal's owner shows by name when online, else by UUID.
 
 Jade also has hundreds of integrations with other Java mods (Create, Mekanism…): they have no Horizon counterpart.
 
@@ -64,11 +64,11 @@ Jade also has hundreds of integrations with other Java mods (Create, Mekanism…
 
 To update, replace the `.hmod` file with the new one and restart. To uninstall, delete the file and its line in `horizon-mods.txt`.
 
-The mod is built for a specific Horizon build (Nightly 2026-12-13, `7ec3f5b`, mod API 0.2) and also loads on Nightly 2026-12-24 (`ee172b7`). On another build it may be refused at load time: check the release notes for the supported version.
+The mod is built for a specific Horizon build (Nightly 2026-12-25, `0342a42`, mod API 0.2) and also fits Nightly 2026-12-24 (`ee172b7`) and 2026-12-28 (`0ee5716`). It does not load on Nightly 2026-12-13 (`7ec3f5b`) any more. On another build it may be refused at load time: check the release notes for the supported version.
 
 **Security:** a `.hmod` runs with the same access to your computer as the game. Only install mods from authors you trust.
 
-For multiplayer, install it on the client for the tooltip. Installing it on the server too adds health, animal, villager, horse and container data (see above).
+For multiplayer, install it on the client for the tooltip. Installing it on the server too adds animal, villager, horse and container data (see above).
 
 ## Build from source
 
